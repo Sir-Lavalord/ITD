@@ -1605,3 +1605,8 @@ NeptuneNet: {
 	// DisplayName: Neptune's Net
 	// Tooltip: ""
 }
+
+Macuahuitl: {
+	// DisplayName: Macuahuitl
+	// Tooltip: ""
+}

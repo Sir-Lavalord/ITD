@@ -50,7 +50,7 @@ namespace ITD.Content.Projectiles.Friendly.Summoner
 
             Vector2 drawPosition = Projectile.Center - Main.screenPosition;
 
-            Main.EntitySpriteDraw(effectTexture2, drawPosition + new Vector2(0, -30).RotatedBy(Projectile.rotation), null, new Color(10, 100, 255, 0), Projectile.rotation, effectTexture2.Size() / 2f, new Vector2(3 * Projectile.scale, 4) * slowPulse, SpriteEffects.None, 0);
+            Main.EntitySpriteDraw(effectTexture2, drawPosition + new Vector2(0, -30).RotatedBy(Projectile.rotation), null, new Color(10, 100, 255, 0), Projectile.rotation, effectTexture2.Size() / 2f, new Vector2(3.5f * Projectile.scale, 2) * slowPulse, SpriteEffects.None, 0);
 
             float time = Main.GlobalTimeWrappedHourly;
             float timer = (float)Main.time / 240f + time * 0.04f;

@@ -32,7 +32,7 @@ namespace ITD.Content.Items.Weapons.Summoner
             Item.value = Item.buyPrice(0, 5, 0, 0);
             Item.rare = ItemRarityID.LightPurple;
             Item.UseSound = SoundID.Item44;
-            Item.shootSpeed = 10f;
+            Item.shootSpeed = 18f;
             Item.buffType = ModContent.BuffType<NeptuneJellyfishBuff>();
             Item.shoot = ModContent.ProjectileType<NeptuneJellyfishMinion>();
         }

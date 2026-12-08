@@ -20,6 +20,8 @@ public class KineChain
     public const float BIAS = 3f;
     public const int ITERATIONS = 32;
     public Vector2 basePoint { get; set; }
+    public float rootAngle { get; set; }
+    public int bendDirection { get; set; }
     public KineLimb[] limbs;
     public Vector2[] joints;
     float limbsLength
@@ -29,7 +31,6 @@ public class KineChain
             float add = 0;
             for (int i = 0; i < limbs.Length; i++)
             {
-                //add += limbs[i][LIMB_LEN];
                 add += limbs[i].Length;
             }
             return add;
@@ -37,7 +38,8 @@ public class KineChain
     }
     public KineChain(float x, float y, params KineLimb[] limbsP)
     {
-        limbs = limbsP;
+        basePoint = new Vector2(x, y);
+        limbs = [.. limbsP];
         joints = new Vector2[limbs.Length + 1];
         joints[0] = basePoint;
         for (int i = 0; i < limbs.Length; i++)
@@ -45,37 +47,100 @@ public class KineChain
             joints[i + 1] = joints[i] + new Vector2(limbs[i].Length, 0);
         }
     }
+    public void Shift(Vector2 offset)
+    {
+        basePoint += offset;
+        for (int i = 0; i < joints.Length; i++)
+        {
+            joints[i] += offset;
+        }
+    }
     public void GenUpdate(Vector2 target)
     {
-        Vector2[] jointsP = [.. joints];
-        // DEBUG: Add dust on joints
-        /*
-        for (int i = 0;i < joints.Length; i++)
+        if (limbs.Length == 2)
         {
-            Dust d = Dust.NewDustPerfect(joints[i], DustID.BlueTorch);
-            d.noGravity = true;
+            SolveTwoBoneIK(target);
+            return;
         }
-        */
+
+        Vector2[] jointsP = [.. joints];
         var dist = UpdateIK(target);
         if (dist > BIAS * BIAS)
         {
+            Vector2[] bestJoints = [.. joints];
             joints = jointsP;
-            UpdateIK(basePoint + (target - basePoint).SafeNormalize(Vector2.Zero) * basePoint.Distance(joints[limbs.Length]));
+            float fallbackDist = UpdateIK(basePoint + (target - basePoint).SafeNormalize(Vector2.Zero) * basePoint.Distance(joints[limbs.Length]));
+            if (fallbackDist > dist)
+            {
+                joints = bestJoints;
+            }
         }
+    }
+    public float SolveTwoBoneIK(Vector2 target)
+    {
+        float l1 = limbs[0].Length;
+        float l2 = limbs[1].Length;
+        Vector2 toTarget = target - basePoint;
+        float dist = toTarget.Length();
+        float targetAngle = dist > 0.0001f ? toTarget.ToRotation() : rootAngle;
+
+        float minReach = MathF.Abs(l1 - l2) + 0.01f;
+        float maxReach = l1 + l2 - 0.01f;
+        float clampedDist = MathHelper.Clamp(dist, minReach, maxReach);
+
+        float cosAlpha = MathHelper.Clamp((l1 * l1 + clampedDist * clampedDist - l2 * l2) / (2f * l1 * clampedDist), -1f, 1f);
+        float cosGamma = MathHelper.Clamp((l1 * l1 + l2 * l2 - clampedDist * clampedDist) / (2f * l1 * l2), -1f, 1f);
+        float alpha = MathF.Acos(cosAlpha);
+        float beta = MathF.PI - MathF.Acos(cosGamma);
+
+        int bend = bendDirection;
+        if (bend == 0)
+        {
+            Vector2 kneeA = basePoint + new Vector2(l1, 0f).RotatedBy(targetAngle - alpha);
+            Vector2 kneeB = basePoint + new Vector2(l1, 0f).RotatedBy(targetAngle + alpha);
+            bend = kneeA.DistanceSQ(joints[1]) <= kneeB.DistanceSQ(joints[1]) ? 1 : -1;
+        }
+
+        float upperAngle = targetAngle - bend * alpha;
+        float rawUpperDiff = MathHelper.WrapAngle(upperAngle - rootAngle);
+        float upperDiff = MathHelper.Clamp(rawUpperDiff, limbs[0].MinAngle(), limbs[0].MaxAngle());
+        float finalUpper = rootAngle + upperDiff;
+
+        joints[0] = basePoint;
+        joints[1] = joints[0] + new Vector2(l1, 0f).RotatedBy(finalUpper);
+
+        float rawLowerDiff = MathF.Abs(upperDiff - rawUpperDiff) > 0.001f
+            ? MathHelper.WrapAngle(joints[1].AngleTo(target) - finalUpper)
+            : bend * beta;
+        float lowerDiff = MathHelper.Clamp(rawLowerDiff, limbs[1].MinAngle(), limbs[1].MaxAngle());
+        float finalLower = finalUpper + lowerDiff;
+
+        joints[2] = joints[1] + new Vector2(l2, 0f).RotatedBy(finalLower);
+        return joints[2].DistanceSQ(target);
     }
     public float UpdateIK(Vector2 target)
     {
+        if (limbs.Length == 2)
+        {
+            return SolveTwoBoneIK(target);
+        }
+
         var dist = basePoint.DistanceSQ(target);
         var iterations = 0;
 
         if (dist > limbsLength * limbsLength)
         {
-            BackwardPass(target);
+            float angle = basePoint.AngleTo(target);
+            joints[0] = basePoint;
+            for (int i = 0; i < limbs.Length; i++)
+            {
+                joints[i + 1] = joints[i] + new Vector2(limbs[i].Length, 0).RotatedBy(angle);
+            }
             ForwardPass();
             return 0f;
         }
         var minDist = float.PositiveInfinity;
-        Vector2[] minJoints = [];
+        Vector2[] minJoints = [.. joints];
         while (iterations < ITERATIONS)
         {
             BackwardPass(target);
@@ -87,7 +152,7 @@ public class KineChain
                 minDist = dist;
                 minJoints = [.. joints];
             }
-            else
+            if (dist <= 0.01f)
             {
                 break;
             }
@@ -106,29 +171,28 @@ public class KineChain
             var limb = limbs[i - 1];
             var a = joints[i];
             var b = joints[i - 1];
-            var c = i > 1 ? joints[i - 2] : basePoint;
-            var rootAngle = c.AngleTo(b);
-            var rawDiffAngle = b.AngleTo(a) - rootAngle;
+            var curRootAngle = i > 1 ? joints[i - 2].AngleTo(b) : rootAngle;
+            var rawDiffAngle = MathHelper.WrapAngle(b.AngleTo(a) - curRootAngle);
             var diffAngle = MathHelper.Clamp(rawDiffAngle, limb.MinAngle(), limb.MaxAngle());
-            var angle = rootAngle + diffAngle;
+            var angle = curRootAngle + diffAngle;
             joints[i - 1] = a + new Vector2(limb.Length, 0).RotatedBy(angle + MathF.PI);
         }
     }
     public void ForwardPass()
     {
-        var rootAngle = 0f;
+        var curRootAngle = rootAngle;
         joints[0] = basePoint;
         for (int i = 0; i < limbs.Length; i++)
         {
             var limb = limbs[i];
             var a = joints[i];
             var b = joints[i + 1];
-            var rawDiffAngle = MathHelper.WrapAngle(a.AngleTo(b) - rootAngle);
+            var rawDiffAngle = MathHelper.WrapAngle(a.AngleTo(b) - curRootAngle);
             var diffAngle = MathHelper.Clamp(rawDiffAngle, limb.MinAngle(), limb.MaxAngle());
-            var angle = rootAngle + diffAngle;
+            var angle = curRootAngle + diffAngle;
 
             joints[i + 1] = a + new Vector2(limb.Length, 0).RotatedBy(angle);
-            rootAngle = angle;
+            curRootAngle = angle;
         }
     }
     public void Draw(SpriteBatch spriteBatch, Vector2 screenPos, Color color, bool shouldBeMirrored, Texture2D texture, Texture2D startTexture = null, Texture2D endTexture = null)

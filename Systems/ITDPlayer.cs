@@ -69,6 +69,8 @@ public class ITDPlayer : ModPlayer
     public int wickedHeartStack = 0;
     public int wickedHeartStorage = 0;
     public int wickedHeartCooling = 0;
+    private int macuaMaxStack = 10;
+    public int macuaSwingStack;
 
     public bool setAlloy_Melee = false;
     public bool setAlloy_Ranged = false;
@@ -141,7 +143,10 @@ public class ITDPlayer : ModPlayer
             recoilFront -= 0.02f;
         if (recoilBack > 0f)
             recoilBack -= 0.02f;
-
+        if (!Player.controlUseItem || Player.HeldItem.type != ModContent.ItemType<Macuahuitl>())
+        {
+            macuaSwingStack = 0;
+        }
         necrosis = false;
         soulRot = false;
         melomycosis = false;
@@ -188,6 +193,7 @@ public class ITDPlayer : ModPlayer
         soulTalismanEffect = false;
         soulTalismanTally = 0;
         soulTalismanStack = 0;
+        macuaSwingStack = 0;
         if (shakeDuration > 0)
             shakeDuration--;
         itemVar = new float[4];
@@ -465,6 +471,10 @@ public class ITDPlayer : ModPlayer
             {
                 wickedHeartCooling = 0;
             }
+        }
+        if (macuaSwingStack >= macuaMaxStack)
+        {
+            macuaSwingStack = macuaMaxStack;
         }
     }
 
