@@ -41,10 +41,6 @@ public class CyanideBullet : ModProjectile
 		if (Main.netMode != NetmodeID.MultiplayerClient)
         {
             Projectile spike0 = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), Projectile.Center + Projectile.velocity, Projectile.velocity, ModContent.ProjectileType<CyaniteSpike>(), Projectile.damage, Projectile.knockBack, Projectile.owner, 0f, Main.rand.NextFloat(0.7f, 0.8f), 0f);
-            if (target != -1)
-			{
-				spike0.localNPCImmunity[target] = -1; // no double hitsies
-			}
 			Player player = Main.player[Projectile.owner];
 			if (player.active && player.GetModPlayer<CyaniteMaskPlayer>().setBonus)
 			{

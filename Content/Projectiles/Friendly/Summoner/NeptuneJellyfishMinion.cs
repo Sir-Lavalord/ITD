@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 using System;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.Graphics;
 using Terraria.Graphics.Shaders;
@@ -23,7 +24,11 @@ namespace ITD.Content.Projectiles.Friendly.Summoner
         private readonly float IdleFlySpeed = 6f;
         private readonly float PushForce = 0.25f;
         private readonly float DetectionRange = 1200f;
-        private readonly int FlingDuration = 30;
+        private readonly int FlingDuration = 60;
+
+        public ref float aiTimer0 => ref Projectile.localAI[0];
+        public ref float aiTimer1 => ref Projectile.localAI[1];
+        public ref float aiTimer2 => ref Projectile.localAI[2];
 
         public override void SetStaticDefaults()
         {
@@ -54,6 +59,11 @@ namespace ITD.Content.Projectiles.Friendly.Summoner
             Projectile.localNPCHitCooldown = 20;
         }
 
+        public override void OnSpawn(IEntitySource source)
+        {
+            aiTimer2 = FlingDuration;
+        }
+
         public override bool MinionContactDamage()
         {
             return true;
@@ -61,10 +71,6 @@ namespace ITD.Content.Projectiles.Friendly.Summoner
 
         public override bool? CanDamage()
         {
-            if (Projectile.ai[0] != 2)
-            {
-                return false;
-            }
             return base.CanDamage();
         }
 
@@ -77,18 +83,13 @@ namespace ITD.Content.Projectiles.Friendly.Summoner
                 return;
             }
 
-            if (Projectile.localAI[2] == 0)
-            {
-                Projectile.localAI[2] = FlingDuration;
-            }
-
             Visuals();
 
-            if (Projectile.localAI[2] > 1)
+            if (aiTimer2 > 0)
             {
-                Projectile.localAI[2]--;
+                aiTimer2--;
                 Projectile.velocity *= 0.94f;
-                float spinRate = (Projectile.localAI[2] / (float)FlingDuration) * 0.6f;
+                float spinRate = Projectile.velocity.X * 0.1f;
                 Projectile.rotation += (Projectile.velocity.X > 0 ? spinRate : -spinRate);
                 return;
             }
@@ -189,9 +190,9 @@ namespace ITD.Content.Projectiles.Friendly.Summoner
 
             if (!isLeader) return;
 
-            Projectile.localAI[0]++;
+            aiTimer0++;
 
-            if (foundTarget && target != null && Projectile.localAI[0] >= PortalCooldownTimer)
+            if (foundTarget && target != null && aiTimer0 >= PortalCooldownTimer)
             {
                 Vector2 predictedTargetPos = target.Center + target.velocity * 15f;
 
@@ -219,10 +220,14 @@ namespace ITD.Content.Projectiles.Friendly.Summoner
                         minion.ai[0] = 1;
                         minion.ai[1] = entryId;
                         minion.ai[2] = exitId;
-                        minion.localAI[1] = 0;
+
+                        if (minion.ModProjectile is NeptuneJellyfishMinion fih)
+                        {
+                            fih.aiTimer1 = 0;
+                        }
                     }
                 }
-                Projectile.localAI[0] = 0;
+                aiTimer0 = 0;
             }
         }
 
@@ -277,17 +282,17 @@ namespace ITD.Content.Projectiles.Friendly.Summoner
                 }
 
                 Projectile.velocity *= 0.92f;
-                Projectile.localAI[1]++;
-                if (Projectile.localAI[1] > DashDurationTimer)
+                aiTimer1++;
+                if (aiTimer1 > DashDurationTimer)
                 {
                     Projectile.ai[0] = 0;
-                    Projectile.localAI[1] = 0;
+                    aiTimer1 = 0;
                 }
             }
             else
             {
                 float timeOffset = Main.GlobalTimeWrappedHourly * 2f + (Projectile.whoAmI * 0.4f);
-                float radius = 120f;
+                float radius = 180f;
 
                 Vector2 figure8Offset = new Vector2((float)Math.Cos(timeOffset) * radius, (float)Math.Sin(timeOffset * 2f) * (radius * 0.5f));
 

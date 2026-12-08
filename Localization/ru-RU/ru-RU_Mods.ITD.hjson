@@ -308,6 +308,7 @@ Projectiles: {
 	// WispTearBlast.DisplayName: Wisp Tear Blast
 	// NeptuneJellyfishMinion.DisplayName: Neptune Jellyfish Minion
 	// NeptunePortal.DisplayName: Neptune Portal
+	// MacuahuitlSwing.DisplayName: Macuahuitl Swing
 }
 
 NPCs: {
