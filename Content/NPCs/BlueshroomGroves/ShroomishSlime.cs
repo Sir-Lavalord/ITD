@@ -11,6 +11,7 @@ namespace ITD.Content.NPCs.BlueshroomGroves;
 public class ShroomishSlime : ModNPC
 {
     public bool canTriggerLanding = false;
+	public bool canTriggerLandingAttack = false;
     public ref float AITimer => ref NPC.ai[0];
     public ref float AIIsActiveOrOppositeDirTimer => ref NPC.ai[1];
     public ref float AIBigJumpXPosition => ref NPC.ai[2];
@@ -76,6 +77,7 @@ public class ShroomishSlime : ModNPC
                 NPC.TargetClosest(true);
             }
             canTriggerLanding = false; // ow my canTriggerLanding
+			canTriggerLandingAttack = false;
         }
 
         NPC.aiAction = 0;
@@ -89,12 +91,18 @@ public class ShroomishSlime : ModNPC
         {
             if (canTriggerLanding) // the slime has landed, commence the canTriggerLanding
             {
-                if (Main.expertMode && Main.netMode != NetmodeID.MultiplayerClient)
-                {
-                    Projectile.NewProjectile(NPC.GetSource_FromThis(), NPC.Center + NPC.velocity * 4, new Vector2(6f, 0), ModContent.ProjectileType<Sporeflake>(), 15, 0, -1);
-                    Projectile.NewProjectile(NPC.GetSource_FromThis(), NPC.Center + NPC.velocity * 4, new Vector2(-6f, 0), ModContent.ProjectileType<Sporeflake>(), 15, 0, -1);
-                }
-                SoundEngine.PlaySound(SoundID.NPCHit1, NPC.Center);
+				if (canTriggerLandingAttack)
+				{
+					if (Main.expertMode && Main.netMode != NetmodeID.MultiplayerClient)
+					{
+						Projectile.NewProjectile(NPC.GetSource_FromThis(), NPC.Center + NPC.velocity * 4, new Vector2(4f, -3f), ModContent.ProjectileType<Sporeflake>(), 15, 0, -1);
+						Projectile.NewProjectile(NPC.GetSource_FromThis(), NPC.Center + NPC.velocity * 4, new Vector2(-4f, -3f), ModContent.ProjectileType<Sporeflake>(), 15, 0, -1);
+						Projectile.NewProjectile(NPC.GetSource_FromThis(), NPC.Center + NPC.velocity * 4, new Vector2(6f, 0f), ModContent.ProjectileType<Sporeflake>(), 15, 0, -1);
+						Projectile.NewProjectile(NPC.GetSource_FromThis(), NPC.Center + NPC.velocity * 4, new Vector2(-6f, 0f), ModContent.ProjectileType<Sporeflake>(), 15, 0, -1);
+					}
+					SoundEngine.PlaySound(SoundID.NPCHit1, NPC.Center);
+					canTriggerLandingAttack = false;
+				}
                 stretchScale.X = 2f;
                 stretchScale.Y = 0.5f;
                 canTriggerLanding = false;
@@ -120,34 +128,35 @@ public class ShroomishSlime : ModNPC
             }
             AITimer += 1f;
             float num31 = -1000f;
-            int num32 = 0;
+            int bigJumpCycle = 0;
             if (AITimer >= 0f)
             {
-                num32 = 1;
+                bigJumpCycle = 1;
             }
             if (AITimer >= num31 && AITimer <= num31 * 0.5f)
             {
-                num32 = 2;
+                bigJumpCycle = 2;
             }
             if (AITimer >= num31 * 2f && AITimer <= num31 * 1.5f)
             {
-                num32 = 3;
+                bigJumpCycle = 3;
             }
-            if (num32 > 0)
+            if (bigJumpCycle > 0)
             {
                 NPC.netUpdate = true;
                 if (aggro && AIBigJumpXPosition == 1f)
                 {
                     NPC.TargetClosest(true);
                 }
-                if (num32 == 3)
+                if (bigJumpCycle == 3)
                 {
-                    stretchScale.Y = 2f;
-                    stretchScale.X = 0.5f;
-                    NPC.velocity.Y = -8f;
-                    NPC.velocity.X = NPC.velocity.X + 3 * NPC.direction;
-                    AITimer = -200f;
-                    NPC.ai[3] = NPC.position.X;
+					stretchScale.Y = 2f;
+					stretchScale.X = 0.5f;
+					NPC.velocity.Y = -8f;
+					NPC.velocity.X = NPC.velocity.X + 3 * NPC.direction;
+					AITimer = -200f;
+					NPC.ai[3] = NPC.position.X;
+					canTriggerLandingAttack = true;
                 }
                 else
                 {
@@ -156,7 +165,7 @@ public class ShroomishSlime : ModNPC
                     NPC.velocity.Y = -6f;
                     NPC.velocity.X = NPC.velocity.X + 2 * NPC.direction;
                     AITimer = -120f;
-                    if (num32 == 1)
+                    if (bigJumpCycle == 1)
                     {
                         AITimer += num31;
                     }
@@ -165,7 +174,7 @@ public class ShroomishSlime : ModNPC
                         AITimer += num31 * 2f;
                     }
                 }
-                canTriggerLanding = true; // prepare canTriggerLanding
+				canTriggerLanding = true; // prepare canTriggerLanding
             }
             else
             {

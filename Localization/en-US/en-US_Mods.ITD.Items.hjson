@@ -1230,8 +1230,8 @@ EyeofEldritchInsight: {
 	Tooltip: Predicts if a projectile/NPC is going to hit the player
 }
 
-Fwoomstick: {
-	DisplayName: Fwoomstick
+RhodiumBlaster: {
+	DisplayName: Rhodium Blaster
 	Tooltip: Fired bullets combust into damaging flames
 }
 

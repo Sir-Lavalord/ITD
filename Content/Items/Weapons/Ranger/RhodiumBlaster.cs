@@ -1,15 +1,20 @@
-﻿using ITD.Content.Projectiles;
+﻿using ITD.Content.Items.Materials;
+using ITD.Content.Projectiles;
 using ITD.Systems;
 using ITD.Utilities;
 using Terraria.DataStructures;
 
 namespace ITD.Content.Items.Weapons.Ranger;
 
-public class Fwoomstick : ModItem
+public class RhodiumBlaster : ModItem
 {
     public override void SetStaticDefaults()
     {
-        FrontGunLayer.RegisterData(Item.type);
+		FrontGunLayer.RegisterData(Item.type, new DrawLayerData()
+        {
+            Texture = ModContent.Request<Texture2D>(Texture + "_Glow"),
+            Color = () => Color.White
+        });
         Item.ResearchUnlockCount = 1;
     }
 
@@ -33,7 +38,15 @@ public class Fwoomstick : ModItem
         Item.noUseGraphic = true;
         Item.UseSound = SoundID.Item36;
 
-        Item.scale = 0.75f;
+        //Item.scale = 0.75f;
+    }
+
+	public override void PostDrawInWorld(SpriteBatch spriteBatch, Color lightColor, Color alphaColor, float rotation, float scale, int whoAmI)
+    {
+        Texture2D texture = (Texture2D)ModContent.Request<Texture2D>(Texture + "_Glow");
+
+        spriteBatch.Draw(texture, new Vector2(Item.position.X - Main.screenPosition.X + Item.width * 0.5f, Item.position.Y - Main.screenPosition.Y + Item.height - texture.Height * 0.5f),
+            new Rectangle(0, 0, texture.Width, texture.Height), Color.White, rotation, texture.Size() * 0.5f, scale, SpriteEffects.None, 0f);
     }
 
     public static void Hold(Player player)
@@ -62,7 +75,7 @@ public class Fwoomstick : ModItem
 
     public override Vector2? HoldoutOffset()
     {
-        return new Vector2(12f, -10f);
+        return new Vector2(0f, -4f);
     }
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
@@ -88,5 +101,13 @@ public class Fwoomstick : ModItem
         {
             position += muzzleOffset;
         }
+    }
+	
+	public override void AddRecipes()
+    {
+        CreateRecipe(1)
+            .AddIngredient(ModContent.ItemType<RhodiumBar>(), 7)
+            .AddTile(TileID.Anvils)
+            .Register();
     }
 }
